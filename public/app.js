@@ -203,10 +203,34 @@
     closeDlg(true);
     lastMarked = null;
     render();
-    const mn = $('#main'); if (mn) { mn.classList.remove('enter'); void mn.offsetWidth; mn.classList.add('enter'); }
+    const mn = $('#main'); if (mn) intro(mn);
     window.scrollTo(0, 0);
     poll();
   }
+  /* entrance motion: runs once per page visit, never on the re-renders that follow a tap */
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let introT = 0;
+  function intro(mn) {
+    mn.classList.remove('enter'); void mn.offsetWidth;
+    $$('.hero,.tile,.trow,.ptile,.card,.scroll.glass,.months', mn).forEach((el, i) => el.style.setProperty('--i', Math.min(i, 16)));
+    mn.classList.add('enter');
+    clearTimeout(introT); introT = setTimeout(() => mn.classList.remove('enter'), 1100);
+    if (!calm()) $$('.tile b', mn).forEach(countUp);
+  }
+  function countUp(el) {
+    const txt = el.textContent, m = txt.match(/\d[\d,]*(\.\d+)?/); if (!m) return;
+    const end = parseFloat(m[0].replace(/,/g, '')); if (!end) return;
+    const dec = m[1] ? m[1].length - 1 : 0, t0 = performance.now(), dur = 700;
+    const fmt = v => txt.replace(m[0], v.toLocaleString('en-IN', { minimumFractionDigits: dec, maximumFractionDigits: dec }));
+    const step = now => { if (!el.isConnected) return; const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = k < 1 ? fmt(end * e) : txt; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  /* cursor spotlight on glass panels */
+  document.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const el = e.target.closest && e.target.closest('.ptile,.tile,.hero,.card,.trow'); if (!el) return;
+    const r = el.getBoundingClientRect(); el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  }, { passive: true });
   let personId = null;
   window.addEventListener('hashchange', () => { if (ME) route(); });
 
@@ -349,7 +373,7 @@
       }
       h += `<td class="tot num">${c.worked}</td><td class="tot num">${hrs(c.sum)}${c.typed ? `<br><small class="tag info" title="A typed total is used for pay">${hrs(c.hours)} typed</small>` : ''}</td></tr>`;
     }
-    h += `</tbody></table></div><div class="legend"><span><i class="b8"></i>8 hr</span><span><i class="b10"></i>10 hr</span><span><i class="b12"></i>12 hr</span><span><i class="bo"></i>Other hours</span><span><i class="bA"></i>Absent</span><span><i class="bL"></i>Leave</span><span>Black header = today, pink = Sunday.</span></div>`;
+    h += `</tbody></table></div><div class="legend"><span><i class="b8"></i>8 hr</span><span><i class="b10"></i>10 hr</span><span><i class="b12"></i>12 hr</span><span><i class="bo"></i>Other hours</span><span><i class="bA"></i>Absent</span><span><i class="bL"></i>Leave</span><span>Black header = today, green = Sunday.</span></div>`;
     return h;
   }
   function paintCell(id, d) {

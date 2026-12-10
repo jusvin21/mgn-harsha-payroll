@@ -21,7 +21,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const text = () => page.$eval('body', b => b.innerText);
   const type = async (sel, v) => { await page.$eval(sel, el => { el.value = ''; }); await page.type(sel, String(v)); };
   const click = async sel => { await page.waitForSelector(sel, { visible: true, timeout: 5000 }); await page.click(sel); await sleep(250); };
-  const shot = n => page.screenshot({ path: `${shots}/${n}.png`, fullPage: true });
+  const shot = async n => { await sleep(1300); return page.screenshot({ path: `${shots}/${n}.png`, fullPage: true }); };
 
   await page.goto(U, { waitUntil: 'networkidle0' });
   await step('first run creates owner', async () => {
