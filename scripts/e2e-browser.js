@@ -176,8 +176,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
   await step('dark mode renders', async () => {
     await page.setViewport({ width: 1280, height: 900 });
-    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
-    await page.goto(U + '#register'); await sleep(400); await shot('11-dark');
+    await page.goto(U + '#today'); await sleep(300);
+    if (await page.evaluate(() => document.documentElement.dataset.theme) !== 'light') throw new Error('default should be light');
+    await shot('10-light');
+    await page.click('#theme'); await sleep(200);
+    if (await page.evaluate(() => document.documentElement.dataset.theme) !== 'dark') throw new Error('toggle did not switch');
+    await page.goto(U + '#register'); await page.reload(); await sleep(500);
+    if (await page.evaluate(() => document.documentElement.dataset.theme) !== 'dark') throw new Error('dark not remembered');
+    await shot('11-dark');
+    for (const v of ['today', 'pay', 'people']) { await page.goto(U + '#' + v); await sleep(300); await shot('11-dark-' + v); }
+    await page.click('#theme'); await sleep(150);
   });
   console.log('\nERRORS:', errors.length ? errors : 'none');
   await browser.close(); srv.kill();

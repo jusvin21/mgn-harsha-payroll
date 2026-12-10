@@ -27,7 +27,7 @@
   const dayLong = d => { const [y, m, x] = d.split('-').map(Number); return new Date(y, m - 1, x).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); };
   const addDays = (d, n) => { const [y, m, x] = d.split('-').map(Number); return C.localToday(new Date(y, m - 1, x + n)); };
   const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-  const avatar = (e, lg) => `<span class="av${lg ? ' lg' : ''}" style="background:hsl(${hue(e.name)} 58% 40%)" aria-hidden="true">${esc(String(e.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+  const avatar = (e, lg) => `<span class="av${lg ? ' lg' : ''} t${hue(e.name) % 3}" aria-hidden="true">${esc(String(e.name || '?').trim().charAt(0).toUpperCase())}</span>`;
   const who = (e, link) => {
     const inner = `${avatar(e)}<span><b>${esc(e.name)}</b>${e.code ? ` <span class="tag">${esc(e.code)}</span>` : ''}${e.active === false ? ' <span class="tag">Left</span>' : ''}<small>${esc(e.desc || '')}</small></span>`;
     return link === false ? `<span class="who">${inner}</span>` : `<a class="who" href="#person-${esc(e.id)}">${inner}</a>`;
@@ -48,6 +48,19 @@
     search: '<path d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/>'
   };
   const svg = (k, s) => `<svg width="${s || 18}" height="${s || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+
+  /* ---------- light / dark ---------- */
+  ICON.sun = '<path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>';
+  ICON.moon = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+  const getTheme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  function setTheme(t) {
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('payroll-theme', t); } catch (e) { /* private mode */ }
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0a0a0c' : '#f7f7f9';
+    const b = $('#theme'); if (b) { b.innerHTML = svg(t === 'dark' ? 'sun' : 'moon', 18); b.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'); b.title = b.getAttribute('aria-label'); }
+  }
+  function wireTheme() { const b = $('#theme'); if (!b) return; b.onclick = () => setTheme(getTheme() === 'dark' ? 'light' : 'dark'); setTheme(getTheme()); }
+  (function initTheme() { let t = null; try { t = localStorage.getItem('payroll-theme'); } catch (e) { /* ignore */ } setTheme(t === 'dark' ? 'dark' : 'light'); })();
 
   /* ---------- server ---------- */
   async function call(method, url, data) {
@@ -132,7 +145,7 @@
     const title = { first: 'Set up payroll', login: 'Sign in', signup: 'Create an account' }[mode];
     const intro = { first: 'Nobody has an account yet. The first account you create here is the owner, who approves everyone else.', login: 'Sign in to log duties and pay staff.', signup: 'After you sign up, the owner has to approve your account before you can see any data.' }[mode];
     $('#app').innerHTML = `<div class="auth"><div class="card">
-      <div class="logo" style="color:var(--g)"><i style="background:var(--g);color:#fff">₹</i> Payroll</div>
+      <button class="tmode" id="theme" type="button"></button><div class="logo"><span class="chip"><img src="logo.png" alt="MGN Harsha" width="113" height="44"></span></div>
       <h1>${title}</h1><p class="note">${intro}</p>
       ${msg ? `<p class="${msg.ok ? 'tag ok' : 'err'}" style="padding:8px 10px">${esc(msg.text)}</p>` : ''}
       <form id="af" class="form" style="grid-template-columns:1fr">
@@ -146,6 +159,7 @@
       ${mode === 'login' && me.signupOpen ? '<p class="note">New here? <a href="#" id="toSignup">Create an account</a></p>' : ''}
       ${mode === 'signup' ? '<p class="note">Already have an account? <a href="#" id="toLogin">Sign in</a></p>' : ''}
     </div></div>`;
+    wireTheme();
     const ts = $('#toSignup'); if (ts) ts.onclick = e => { e.preventDefault(); authScreen(me, 'signup'); };
     const tl = $('#toLogin'); if (tl) tl.onclick = e => { e.preventDefault(); authScreen(me, 'login'); };
     $('#aU').focus();
@@ -170,15 +184,16 @@
   function shell() {
     $('#app').innerHTML = `<header class="top"><div class="wrap">
       <div class="hrow">
-        <a class="logo" href="#today"><i>₹</i><span id="coName"></span></a>
+        <a class="logo" href="#today"><span class="chip"><img src="logo.png" alt="MGN Harsha" width="72" height="28"></span><span class="lt"><b id="coName"></b><small>Payroll</small></span></a>
         <span id="net" class="hide"></span>
         <div class="search">${svg('search')}<input id="q" type="search" placeholder="Search people by name, code, work, phone" aria-label="Search people" autocomplete="off"><div class="results hide" id="qr" role="listbox"></div></div>
-        <div class="me"><span><b>${esc(ME.name)}</b> · ${esc(ME.role)}</span><button class="sm" id="out">Sign out</button></div>
+        <div class="me"><span class="nm"><b>${esc(ME.name)}</b> <span class="role">· ${esc(ME.role)}</span></span><button id="theme" type="button"></button><button class="sm" id="out">Sign out</button></div>
       </div>
       <nav class="tabs" id="tabs">${VIEWS.map(([k, l]) => `<a href="#${k}" data-v="${k}">${svg(k === 'people' ? 'people' : k)}${l}${k === 'pending' ? ' <span class="pill hide" id="pc"></span>' : ''}${k === 'settings' ? ' <span class="pill hide" id="wc"></span>' : ''}</a>`).join('')}</nav>
     </div></header>
     <main class="wrap" id="main"></main>`;
     $('#out').onclick = logout;
+    wireTheme();
     wireSearch();
   }
   function route() {
@@ -261,7 +276,8 @@
       ${day !== today() ? '<button class="sm" data-act="dayToday">Back to today</button>' : ''}<span class="sp"></span>
       <input type="search" id="tq" placeholder="Filter this list" value="${esc(todayQ)}" style="max-width:240px" aria-label="Filter people"></div>
       <div class="dayname">${esc(dayLong(day))}</div>
-      ${tiles([['f1', 'Present', pres], ['f4', 'Absent', abs], ['f2', 'On leave', lv], ['f3', 'Not marked yet', none], ['f5', 'Hours today', hrs(H)]])}`;
+      ${tiles([['f1', 'Present', pres], ['f4', 'Absent', abs], ['f2', 'On leave', lv], ['f3', 'Not marked yet', none], ['f5', 'Hours today', hrs(H)]])}
+      ${all.length ? `<div class="prog" role="progressbar" aria-label="Marked today" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${all.length - none}"><i style="width:${Math.round((all.length - none) / all.length * 100)}%"></i></div>` : ''}`;
     if (!all.length) return h + `<div class="empty">No people yet. <a href="#people">Add your staff</a> and they will appear here for daily marking.</div>`;
     if (!ro && none) h += `<div class="bar" style="margin-bottom:12px"><span class="note">Mark the ${none} not marked yet as:</span>${[8, 10, 12].map(v => `<button class="sm b${v}" data-act="markAll" data-v="${v}">${v} hr</button>`).join('')}<button class="sm bA" data-act="markAll" data-v="A">Absent</button></div>`;
     h += `<p class="note" style="margin:0 0 10px">Tap a duty for each person. Keyboard: <span class="kbd">↑</span><span class="kbd">↓</span> move, <span class="kbd">8</span> 8 hr, <span class="kbd">0</span> 10 hr, <span class="kbd">2</span> 12 hr, <span class="kbd">A</span> absent, <span class="kbd">L</span> leave, <span class="kbd">O</span> other, <span class="kbd">Del</span> clear.</p>`;
@@ -298,7 +314,7 @@
       <button class="bL" data-act="brush" data-v="L" aria-pressed="${brush === 'L'}">Leave</button>
       <button data-act="brush" data-v="0" aria-pressed="${brush === 0}">Erase</button></span>
       ${ro ? '<span class="tag">View only</span>' : '<span class="note">Tap a day to mark it. Tap again to clear.</span>'}</div>`;
-    h += `<div class="scroll" data-keep="grid"><table class="grid"><thead><tr><th class="nm">${esc(mname(ym))}</th>`;
+    h += `<div class="scroll glass" data-keep="grid"><table class="grid"><thead><tr><th class="nm">${esc(mname(ym))}</th>`;
     for (let d = 1; d <= N; d++) {
       const ds = `${ym}-${pad(d)}`, wd = new Date(+ym.slice(0, 4), +ym.slice(5) - 1, d).getDay();
       h += `<th class="${ds === today() ? 'td' : wd === 0 ? 'we' : ''}" title="${wd === 0 ? 'Sunday' : ''}">${d}<br><small>${'SMTWTFS'[wd]}</small></th>`;
@@ -313,7 +329,7 @@
       }
       h += `<td class="tot num">${c.worked}</td><td class="tot num">${hrs(c.sum)}${c.typed ? `<br><small class="tag info" title="A typed total is used for pay">${hrs(c.hours)} typed</small>` : ''}</td></tr>`;
     }
-    h += `</tbody></table></div><div class="legend"><span><i class="b8"></i>8 hr</span><span><i class="b10"></i>10 hr</span><span><i class="b12"></i>12 hr</span><span><i class="bo"></i>Other hours</span><span><i class="bA"></i>Absent</span><span><i class="bL"></i>Leave</span><span>Red header = today, pink = Sunday.</span></div>`;
+    h += `</tbody></table></div><div class="legend"><span><i class="b8"></i>8 hr</span><span><i class="b10"></i>10 hr</span><span><i class="b12"></i>12 hr</span><span><i class="bo"></i>Other hours</span><span><i class="bA"></i>Absent</span><span><i class="bL"></i>Leave</span><span>Black header = today, pink = Sunday.</span></div>`;
     return h;
   }
   function paintCell(id, d) {
@@ -333,7 +349,7 @@
     if (!rows.length) return h + `<div class="empty">No people for ${esc(mname(ym))}.</div>`;
     h += `<div class="bar" style="margin-bottom:10px"><p class="note" style="margin:0;flex:1 1 300px">Net = hours × hourly rate + bonus − deductions − advances. Hours come from the register; type a total to override it.</p>
       <button class="sm" data-act="csv">Export CSV</button><button class="sm" data-act="printReg">Print wage register</button><button class="sm" data-act="printSlips">Print all payslips</button></div>`;
-    h += `<div class="scroll" data-keep="pay"><table class="stack"><thead><tr><th>Employee</th><th class="num">Hourly rate</th><th class="num">Hours</th><th class="num">Gross</th><th class="num">Advances</th><th class="num">Bonus / deduction</th><th class="num">Net salary</th><th>Salary</th><th></th></tr></thead><tbody>`;
+    h += `<div class="scroll glass" data-keep="pay"><table class="stack"><thead><tr><th>Employee</th><th class="num">Hourly rate</th><th class="num">Hours</th><th class="num">Gross</th><th class="num">Advances</th><th class="num">Bonus / deduction</th><th class="num">Net salary</th><th>Salary</th><th></th></tr></thead><tbody>`;
     for (const [e, c] of cs) {
       const lock = !!c.r.sal, late = !lock && c.hours && today() > C.salDue(ym);
       const rateTxt = c.lines.length > 1 ? `${c.lines.map(l => money(l.rate)).join(' → ')}<br><small class="tag info">increment this month</small>` : money(c.rate);
@@ -380,7 +396,7 @@
     if (!list.length) return h + '<div class="empty">Nobody matches.</div>';
     h += `<div class="ptiles">${list.map(e => {
       const c = C.monthCalc(e, C.rec(S, e.id, m), m), x = currentRate(e);
-      return `<a class="ptile" href="#person-${esc(e.id)}" style="--hue:hsl(${hue(e.name)} 58% 45%)">${who(e, false)}
+      return `<a class="ptile" href="#person-${esc(e.id)}">${who(e, false)}
         <div class="note" style="margin-top:8px">${esc(termsOf(x))} · ${money(C.hourly(x))}/hr</div>
         <div class="meta"><span><span class="note">Hours ${esc(mname(m, 1))}</span><b>${hrs(c.hours)}</b></span><span><span class="note">Earned</span><b>${money(c.gross)}</b></span><span><span class="note">Advance</span><b>${money(c.adv)}</b></span></div></a>`;
     }).join('')}</div>`;
@@ -402,11 +418,11 @@
         <button class="sm ghost" data-act="delEmp" data-id="${esc(e.id)}">Delete…</button></div>`}</div>
       ${tiles([['f1', 'Current rate', money(C.hourly(x)) + '/hr'], ['f5', 'Hours on record', hrs(L.tot.hours)], ['f2', 'Total earned', money(L.tot.gross)], ['f3', 'Advances taken', money(L.tot.adv)], ['f4', 'Salary paid', money(L.tot.paid)]])}
       <h2>Rate and increments</h2>
-      <div class="scroll"><table class="stack"><thead><tr><th>From</th><th>Hired at</th><th class="num">Hourly</th><th class="num">Change</th><th>Note</th><th></th></tr></thead><tbody>
+      <div class="scroll glass"><table class="stack"><thead><tr><th>From</th><th>Hired at</th><th class="num">Hourly</th><th class="num">Change</th><th>Note</th><th></th></tr></thead><tbody>
       ${e.rates.map((r, i) => { const prev = i ? C.hourly(e.rates[i - 1]) : 0, cur = C.hourly(r); return `<tr><td>${esc(fmtD(r.from))}${i ? '' : ' <span class="tag">start</span>'}</td><td>${esc(termsOf(r))}</td><td class="num">${money(cur)}</td><td class="num">${i && prev ? `${cur >= prev ? '+' : ''}${(((cur - prev) / prev) * 100).toFixed(1)}%` : ''}</td><td>${esc(r.note || '')}</td><td>${ro ? '' : `<button class="sm ghost" data-act="inc" data-id="${esc(e.id)}" data-k="${esc(r.k)}">Edit</button>${e.rates.length > 1 ? ` <button class="sm ghost" data-act="rateDel" data-id="${esc(e.id)}" data-k="${esc(r.k)}">Remove</button>` : ''}`}</td></tr>`; }).reverse().join('')}
       </tbody></table></div>
       <h2>Month by month</h2>
-      ${L.months.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Month</th><th class="num">Days</th><th class="num">Hours</th><th class="num">Gross</th><th class="num">Advances</th><th class="num">Bonus − ded.</th><th class="num">Net</th><th>Salary</th><th></th></tr></thead><tbody>
+      ${L.months.length ? `<div class="scroll glass"><table class="stack"><thead><tr><th>Month</th><th class="num">Days</th><th class="num">Hours</th><th class="num">Gross</th><th class="num">Advances</th><th class="num">Bonus − ded.</th><th class="num">Net</th><th>Salary</th><th></th></tr></thead><tbody>
       ${L.months.map(mo => `<tr><td><b>${esc(mname(mo.ym))}</b></td><td class="num">${mo.worked}${mo.absent ? ` <small class="note">(${mo.absent} A)</small>` : ''}</td><td class="num">${hrs(mo.hours)}</td><td class="num">${money(mo.gross)}</td><td class="num">${money(mo.adv)}</td><td class="num">${money(r2(mo.bonus - mo.ded))}</td><td class="num"><b>${money(mo.net)}</b></td>
         <td>${mo.r.sal ? `<span class="tag ok">Paid</span> ${esc(fmtD(mo.r.sal.date))}` : mo.ym < curYM() && mo.hours ? '<span class="tag late">Pending</span>' : '<span class="tag">Open</span>'}</td>
         <td><button class="sm" data-act="slip" data-id="${esc(e.id)}" data-ym="${mo.ym}">Payslip</button> <button class="sm ghost" data-act="goMonth" data-ym="${mo.ym}">Open</button></td></tr>`).join('')}
@@ -448,7 +464,7 @@
         const el = $('#users'); if (!el) return;
         const roles = [['owner', 'Owner (everything)'], ['manager', 'Manager (log and pay)'], ['viewer', 'Viewer (read only)'], ['pending', 'Waiting approval'], ['disabled', 'Switched off']];
         el.innerHTML = `<div class="bar" style="margin-bottom:10px"><label class="bar" style="color:var(--ink)"><input type="checkbox" id="suOpen" style="width:22px;min-height:22px" ${j.signupOpen ? 'checked' : ''}> Allow new sign-ups (they still need your approval)</label></div>
-          <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Access</th><th>Since</th><th></th></tr></thead><tbody>
+          <div class="scroll glass"><table class="stack"><thead><tr><th>Name</th><th>Username</th><th>Access</th><th>Since</th><th></th></tr></thead><tbody>
           ${j.users.sort((a, b) => (a.role === 'pending' ? -1 : 0) - (b.role === 'pending' ? -1 : 0)).map(u => `<tr><td><b>${esc(u.name)}</b>${u.role === 'pending' ? ' <span class="tag late">Needs approval</span>' : ''}${u.id === ME.id ? ' <span class="tag">You</span>' : ''}</td><td>${esc(u.username)}</td>
             <td><select data-role="${esc(u.id)}" aria-label="Access for ${esc(u.username)}" ${u.id === ME.id ? 'disabled' : ''}>${roles.map(([k, l]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
             <td>${esc(fmtD((u.created || '').slice(0, 10)))}</td>
@@ -623,8 +639,8 @@
     const e = S.emps[id], r = C.rec(S, id, m), c = C.monthCalc(e, r, m), s = r.sal, co = S.settings;
     const L = (l, v, b) => `<tr${b ? ' style="font-weight:700;border-top:2px solid #111"' : ''}><td style="padding:5px 8px">${l}</td><td style="padding:5px 8px;text-align:right;white-space:nowrap">${v}</td></tr>`;
     return `<div style="font:14px/1.5 Inter,Arial,sans-serif;max-width:680px;margin:0 auto;color:#111">
-      <div style="display:flex;justify-content:space-between;gap:16px;border-bottom:4px solid #00463c;padding-bottom:8px">
-        <div><div style="font:700 22px Arial;color:#00463c">${esc(co.company)}</div>${co.addr ? `<div style="font-size:12px">${esc(co.addr)}</div>` : ''}<div><b>Payslip · ${esc(mname(m))}</b></div></div>
+      <div style="display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid #111;padding-bottom:10px">
+        <div><img src="logo.png" alt="" style="height:38px;display:block;margin-bottom:4px"><div style="font:700 20px Arial;color:#111">${esc(co.company)}</div>${co.addr ? `<div style="font-size:12px">${esc(co.addr)}</div>` : ''}<div><b>Payslip · ${esc(mname(m))}</b></div></div>
         <div style="text-align:right"><b>${esc(e.name)}</b>${e.code ? ` (${esc(e.code)})` : ''}${e.desc ? '<br>' + esc(e.desc) : ''}<br><span style="font-size:12px">${esc(termsOf(C.rateOn(e, m + '-' + pad(C.daysIn(m)))))}</span></div></div>
       <p>Days worked: <b>${c.worked}</b> (8 hr: ${c.cnt[8]}, 10 hr: ${c.cnt[10]}, 12 hr: ${c.cnt[12]}, other: ${c.cnt.o}) · Absent: ${c.absent} · Leave: ${c.leave} · Hours paid: <b>${hrs(c.hours)}</b>${c.typed ? ' (typed total)' : ''}</p>
       <table style="width:100%;border-collapse:collapse">
