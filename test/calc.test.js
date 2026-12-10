@@ -116,7 +116,7 @@ test('validation rejects bad input with readable messages', () => {
   }
 });
 
-test('pending: advance for this month, salary for past months', () => {
+test('pending: only unpaid salaries of past months (advances are optional)', () => {
   const s = setup();
   C.apply(s, { t: 'emp', id: 'emp0002', f: { name: 'Sita', rate: R({ k: 'r0003', basis: 'hour', amt: 90 }) } });
   C.apply(s, { t: 'emp', id: 'emp0003', f: { name: 'Gone', active: false, left: '2026-10-31', rate: R({ k: 'r0005' }) } });
@@ -126,7 +126,7 @@ test('pending: advance for this month, salary for past months', () => {
   C.apply(s, { t: 'sal', id: 'emp0002', ym: '2026-11', v: { amt: 720, date: '2026-12-10' } });
   C.apply(s, { t: 'noAdv', id: 'emp0002', ym: '2026-12', v: true });
   const p = C.pending(s, '2026-12-10');
-  assert.deepEqual(p.map(x => x.t + ':' + x.id + ':' + x.ym), ['sal:emp0001:2026-11', 'adv:emp0001:2026-12']);
+  assert.deepEqual(p.map(x => x.t + ':' + x.id + ':' + x.ym), ['sal:emp0001:2026-11']);
   assert.equal(p[0].amt, 800);
 });
 

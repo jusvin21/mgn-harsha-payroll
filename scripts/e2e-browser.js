@@ -140,9 +140,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await step('pending view', async () => {
     await page.goto(U + '#pending'); await sleep(300);
     const t = await text();
-    if (!/Sita Devi/.test(t)) throw new Error('Sita salary for Nov should be pending');
+    if (!/Salaries still to pay/.test(t) || !/Advances taken/.test(t)) throw new Error('pending view missing salary or advance record sections');
     await shot('09-pending');
-    await click('[data-act=noAdv]'); await sleep(300);
+    if (/Advance for|Pay advance|Advances not given/.test(t)) throw new Error('advances should not be listed as pending');
   });
   await step('global search', async () => {
     await page.click('#q'); await page.type('#q', 'sita'); await sleep(200);

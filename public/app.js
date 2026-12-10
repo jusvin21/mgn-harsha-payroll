@@ -389,7 +389,7 @@
     const rows = monthRows(ym), ro = !canEdit();
     let G = 0, A = 0, N = 0, P = 0, B = 0, D = 0, Hs = 0;
     const cs = rows.map(e => { const c = C.monthCalc(e, C.rec(S, e.id, ym), ym); G += c.gross; A += c.adv; N += c.net; B += c.bonus; D += c.ded; Hs += c.hours; if (c.r.sal) P += c.r.sal.amt; return [e, c]; });
-    let h = monthStrip() + tiles([['f5', 'Hours', hrs(Hs)], ['f1', 'Gross earned', money(G)], ['f2', `Advances (due ${fmtD(C.advDue(ym))})`, money(A)], ['f3', `Net salary (due ${fmtD(C.salDue(ym))})`, money(N)], ['f4', 'Salary paid so far', money(P)]]);
+    let h = monthStrip() + tiles([['f5', 'Hours', hrs(Hs)], ['f1', 'Gross earned', money(G)], ['f2', 'Advances taken', money(A)], ['f3', `Net salary (due ${fmtD(C.salDue(ym))})`, money(N)], ['f4', 'Salary paid so far', money(P)]]);
     if (!rows.length) return h + `<div class="empty">No people for ${esc(mname(ym))}.</div>`;
     h += `<div class="bar" style="margin-bottom:10px"><p class="note" style="margin:0;flex:1 1 300px">Net = hours × hourly rate + bonus − deductions − advances. Hours come from the register; type a total to override it.</p>
       <button class="sm" data-act="csv">Export CSV</button><button class="sm" data-act="printReg">Print wage register</button><button class="sm" data-act="printSlips">Print all payslips</button></div>`;
@@ -401,7 +401,7 @@
         <td class="num"><input class="hin" type="number" min="0" max="744" step="0.5" inputmode="decimal" data-total="${esc(e.id)}" value="${c.hours || ''}" placeholder="0" aria-label="Total hours for ${esc(e.name)}" ${ro || lock ? 'disabled' : ''}>
           <br><small class="note">${c.typed ? `typed · register ${hrs(c.sum)} <button class="sm ghost" data-act="useReg" data-id="${esc(e.id)}" style="min-height:0;padding:0 4px" ${ro || lock ? 'disabled' : ''}>use register</button>` : `${c.worked} days`}</small></td>
         <td class="num"><b>${money(c.gross)}</b></td>
-        <td class="num">${c.adv ? money(c.adv) : (c.r.noAdv ? '<span class="tag">None taken</span>' : '–')}<br><button class="sm ghost" data-act="month" data-id="${esc(e.id)}">${c.r.adv.length ? `${c.r.adv.length} entr${c.r.adv.length > 1 ? 'ies' : 'y'}` : 'Add'}</button></td>
+        <td class="num">${c.adv ? money(c.adv) : '–'}<br><button class="sm ghost" data-act="month" data-id="${esc(e.id)}">${c.r.adv.length ? `${c.r.adv.length} entr${c.r.adv.length > 1 ? 'ies' : 'y'}` : 'Add'}</button></td>
         <td class="num">${c.bonus ? '+' + money(c.bonus) + '<br>' : ''}${c.ded ? '−' + money(c.ded) : ''}${!c.bonus && !c.ded ? '–' : ''}<br><button class="sm ghost" data-act="month" data-id="${esc(e.id)}">Edit</button></td>
         <td class="num"><b>${money(c.net)}</b></td>
         <td>${lock ? `<span class="tag ok">Paid</span> <span class="paid"><b>${money(c.r.sal.amt)}</b><br>${esc(fmtD(c.r.sal.date))}</span>` : `<button class="sm ${late ? 'due' : 'pri'}" data-act="sal" data-id="${esc(e.id)}" ${ro ? 'disabled' : ''}>${late ? 'Overdue · Pay' : 'Pay salary'}</button>`}</td>
@@ -413,18 +413,22 @@
 
   /* ---------- PENDING ---------- */
   function vPending(list) {
-    const adv = list.filter(x => x.t === 'adv'), sal = list.filter(x => x.t === 'sal'), ro = !canEdit();
+    const sal = list.filter(x => x.t === 'sal'), ro = !canEdit();
+    const m = curYM(), took = [];
+    for (const e of empsSorted()) for (const a of C.rec(S, e.id, m).adv) took.push({ e, a });
+    took.sort((x, y) => y.a.date.localeCompare(x.a.date));
+    const tookT = r2(took.reduce((t, x) => t + x.a.amt, 0));
     const item = x => {
       const e = S.emps[x.id], late = today() > x.due;
-      return `<div class="row"><div>${who(e)}<span class="note">${x.t === 'adv' ? 'Advance' : 'Salary'} for ${esc(mname(x.ym))} · due ${esc(fmtD(x.due))}</span> ${late ? '<span class="tag late">Overdue</span>' : ''}</div>
+      return `<div class="row"><div>${who(e)}<span class="note">Salary for ${esc(mname(x.ym))} · due ${esc(fmtD(x.due))}</span> ${late ? '<span class="tag late">Overdue</span>' : ''}</div>
         <div class="bar">${x.t === 'sal' ? `<b class="num">${money(x.amt)}</b>` : ''}
-        ${ro ? '' : x.t === 'adv' ? `<button class="sm ghost" data-act="noAdv" data-id="${esc(x.id)}" data-ym="${x.ym}">No advance</button><button class="sm ${late ? 'due' : 'pri'}" data-act="advQuick" data-id="${esc(x.id)}" data-ym="${x.ym}">Pay advance</button>` : `<button class="sm ${late ? 'due' : 'pri'}" data-act="sal" data-id="${esc(x.id)}" data-ym="${x.ym}">Pay salary</button>`}</div></div>`;
+        ${ro ? '' : `<button class="sm ${late ? 'due' : 'pri'}" data-act="sal" data-id="${esc(x.id)}" data-ym="${x.ym}">Pay salary</button>`}</div></div>`;
     };
     const totS = r2(sal.reduce((t, x) => t + x.amt, 0));
-    return `<h2>Who is still to be paid</h2><p class="note">As of ${esc(fmtD(today()))}. Advances are due on the 25th of the month; salary for a month is due on the 10th of the next month.</p>
-      ${tiles([['f2', 'Advances not given', adv.length], ['f4', 'Salaries not paid', sal.length], ['f3', 'Salary owed', money(totS)]])}
-      <div class="cards"><div class="card a"><h3>Advance · ${esc(mname(curYM()))}</h3>${adv.length ? adv.map(item).join('') : '<p class="note">Everyone active has had this month\'s advance or is marked as not taking one.</p>'}</div>
-      <div class="card s"><h3>Salary</h3>${sal.length ? sal.map(item).join('') : '<p class="note">No salary is outstanding.</p>'}</div></div>`;
+    return `<h2>Salaries still to pay</h2><p class="note">As of ${esc(fmtD(today()))}. Salary for a month is paid on the 10th of the next month. Advances are optional: whoever asks takes one, and it is taken off that month's salary.</p>
+      ${tiles([['f4', 'Salaries not paid', sal.length], ['f5', 'Salary owed', money(totS)], ['f2', `Advances taken in ${mname(m, 1)}`, money(tookT)]])}
+      <div class="cards"><div class="card s"><h3>Salary</h3>${sal.length ? sal.map(item).join('') : '<p class="note">No salary is outstanding.</p>'}</div>
+      <div class="card a"><h3>Advances taken · ${esc(mname(m))}</h3>${took.length ? took.map(({ e, a }) => `<div class="row"><div>${who(e)}<span class="note">Took an advance on ${esc(fmtD(a.date))}${a.note ? ' · ' + esc(a.note) : ''}</span></div><b class="num">${money(a.amt)}</b></div>`).join('') : '<p class="note">Nobody has taken an advance this month.</p>'}</div></div>`;
   }
 
   /* ---------- PEOPLE tiles ---------- */
@@ -491,7 +495,7 @@
       <p style="margin-top:0"><b>Hourly rate.</b> From what the person was hired at. Per day: amount ÷ hours per day. Per month: amount ÷ (working days × hours per day). Per hour: used as it is. Part-timers simply have fewer hours per day.</p>
       <p><b>Hours.</b> Each marked day counts its hours (8, 10, 12 or any other). Extra hours pay the same rate. Absent and leave days pay nothing. You can type a month total instead of marking days.</p>
       <p><b>Increments.</b> A new rate starts on its own date. Days before it keep the old rate; a month with a typed total is shared between the rates by calendar days.</p>
-      <p><b>Advance</b> on the 25th, any number of times. <b>Salary</b> on the 10th of the next month = gross + bonus − deductions − advances.</p>
+      <p><b>Advance</b> is optional: whoever asks takes one, usually around the 25th, any number of times. <b>Salary</b> on the 10th of the next month = gross + bonus − deductions − advances.</p>
       <p style="margin-bottom:0"><b>Locking.</b> Once a salary is recorded, that month's hours, advances, bonuses and the rate are locked so the payslip can't change by accident. Remove the salary record to unlock it.</p></div>
       <h2>My account</h2>
       <form id="pwF" class="form" style="max-width:820px"><label>Current password<input id="p0" type="password" required autocomplete="current-password"></label><label>New password<input id="p1" type="password" required minlength="8" autocomplete="new-password"></label><label>Repeat new password<input id="p2" type="password" required minlength="8" autocomplete="new-password"></label><div><button>Change password</button></div></form>
@@ -640,24 +644,27 @@
       ${lock ? '<p class="tag lock" style="padding:6px 10px">Salary is recorded for this month, so it is locked. Remove the salary record to change anything.</p>' : ''}
       <div class="calc"><div><span>Gross (${hrs(c.hours)} hrs)</span><span>${money(c.gross)}</span></div><div><span>+ Bonus</span><span>${money(c.bonus)}</span></div><div><span>− Deductions</span><span>${money(c.ded)}</span></div><div><span>− Advances</span><span>${money(c.adv)}</span></div><div class="t"><span>Net salary</span><span>${money(c.net)}</span></div></div>
       <h3>Advances</h3>
-      ${r.adv.length ? `<table><tbody>${r.adv.map(a => `<tr><td>${esc(fmtD(a.date))}</td><td>${esc(a.note || '')}</td><td class="num"><b>${money(a.amt)}</b></td><td>${ro ? '' : `<button class="sm ghost" data-act="advDel" data-id="${esc(id)}" data-ym="${m}" data-k="${esc(a.k)}">Remove</button>`}</td></tr>`).join('')}</tbody></table>` : `<p class="note">${r.noAdv ? 'Marked as not taking an advance this month.' : 'No advance yet.'}</p>`}
-      ${ro ? '' : `<form id="aF" class="form" style="margin-top:8px"><label>Amount<input id="aA" type="number" min="0.01" step="0.01" inputmode="decimal" required></label><label>Date<input id="aD" type="date" required value="${defDate}"></label><label>Note<input id="aN" maxlength="120" placeholder="Cash, UPI, medical…"></label><div><button class="pri">Add advance</button></div></form>
-        ${!r.adv.length ? `<label class="bar" style="margin-top:8px;color:var(--ink)"><input type="checkbox" id="noA" style="width:22px;min-height:22px" ${r.noAdv ? 'checked' : ''}> Not taking an advance this month</label>` : ''}`}
+      ${r.adv.length ? `<table><tbody>${r.adv.map(a => `<tr><td>${esc(fmtD(a.date))}</td><td>${esc(a.note || '')}</td><td class="num"><b>${money(a.amt)}</b></td><td>${ro ? '' : `<button class="sm ghost" data-act="advDel" data-id="${esc(id)}" data-ym="${m}" data-k="${esc(a.k)}">Remove</button>`}</td></tr>`).join('')}</tbody></table>` : '<p class="note">No advance taken this month.</p>'}
+      ${ro ? '' : `<form id="aF" class="form" style="margin-top:8px"><label>Amount<input id="aA" type="number" min="0.01" step="0.01" inputmode="decimal" required></label><label>Date<input id="aD" type="date" required value="${defDate}"></label><label>Note<input id="aN" maxlength="120" placeholder="Cash, UPI, medical…"></label><div><button class="pri">Add advance</button></div></form>`}
       <h3 style="margin-top:20px">Bonus and deductions</h3>
       ${r.adj.length ? `<table><tbody>${r.adj.map(a => `<tr><td><span class="tag ${a.kind === 'add' ? 'ok' : 'late'}">${a.kind === 'add' ? 'Bonus' : 'Deduction'}</span></td><td>${esc(a.label)}</td><td class="num"><b>${a.kind === 'add' ? '+' : '−'}${money(a.amt)}</b></td><td>${ro ? '' : `<button class="sm ghost" data-act="adjDel" data-id="${esc(id)}" data-ym="${m}" data-k="${esc(a.k)}">Remove</button>`}</td></tr>`).join('')}</tbody></table>` : '<p class="note">None.</p>'}
       ${ro ? '' : `<form id="jF" class="form" style="margin-top:8px"><label>Type<select id="jK"><option value="ded">Deduction</option><option value="add">Bonus</option></select></label><label>Amount<input id="jA" type="number" min="0.01" step="0.01" inputmode="decimal" required></label><label>Reason<input id="jL" maxlength="60" required placeholder="Canteen, damage, festival bonus…"></label><div><button class="pri">Add</button></div></form>`}
       <p class="err" id="dlgE" role="alert"></p><div class="bar end"><button data-act="x">Done</button></div>`, true);
     if (ro) return;
-    $('#aF').onsubmit = ev => { ev.preventDefault(); if (tryChange({ t: 'adv', id, ym: m, e: { k: C.newId(), amt: $('#aA').value, date: $('#aD').value, note: $('#aN').value } }, 'Advance saved')) monthDlg(id, m); };
+    $('#aF').onsubmit = ev => { ev.preventDefault(); const amt = $('#aA').value; if (tryChange({ t: 'adv', id, ym: m, e: { k: C.newId(), amt, date: $('#aD').value, note: $('#aN').value } }, advMsg(id, m, amt))) monthDlg(id, m); };
     $('#jF').onsubmit = ev => { ev.preventDefault(); if (tryChange({ t: 'adj', id, ym: m, e: { k: C.newId(), kind: $('#jK').value, amt: $('#jA').value, label: $('#jL').value } }, 'Saved')) monthDlg(id, m); };
-    const na = $('#noA'); if (na) na.onchange = () => { if (tryChange({ t: 'noAdv', id, ym: m, v: na.checked })) monthDlg(id, m); };
   }
   function advQuickDlg(id, m) {
     const e = S.emps[id], c = C.monthCalc(e, C.rec(S, id, m), m);
-    openDlg(`<h3 id="dlgT">Advance for ${esc(e.name)}</h3><p class="note">${esc(mname(m))} · due ${esc(fmtD(C.advDue(m)))}. Earned so far this month: <b>${money(c.gross)}</b> for ${hrs(c.hours)} hrs.</p>
+    openDlg(`<h3 id="dlgT">Advance for ${esc(e.name)}</h3><p class="note">${esc(mname(m))}. Earned so far this month: <b>${money(c.gross)}</b> for ${hrs(c.hours)} hrs${c.adv ? `, advances already taken: <b>${money(c.adv)}</b>` : ''}. It will be taken off this month's salary.</p>
       <form id="aF" class="form"><label>Amount<input id="aA" type="number" min="0.01" step="0.01" inputmode="decimal" required></label><label>Date<input id="aD" type="date" required value="${today()}"></label><label class="full">Note<input id="aN" maxlength="120" placeholder="Cash, UPI…"></label></form>
       <p class="err" id="dlgE" role="alert"></p><div class="bar end"><button data-act="x">Cancel</button><button class="pri" form="aF">Save advance</button></div>`);
-    $('#aF').onsubmit = ev => { ev.preventDefault(); if (tryChange({ t: 'adv', id, ym: m, e: { k: C.newId(), amt: $('#aA').value, date: $('#aD').value, note: $('#aN').value } }, 'Advance saved')) closeDlg(); };
+    $('#aF').onsubmit = ev => { ev.preventDefault(); const amt = $('#aA').value; if (tryChange({ t: 'adv', id, ym: m, e: { k: C.newId(), amt, date: $('#aD').value, note: $('#aN').value } }, advMsg(id, m, amt))) closeDlg(); };
+  }
+  /* gentle check only: the advance is still saved, the owner keeps it within salary */
+  function advMsg(id, m, amt) {
+    const c = C.monthCalc(S.emps[id], C.rec(S, id, m), m), after = r2(c.adv + (+amt || 0));
+    return after > c.gross ? `Advance saved. Heads up: advances this month (${money(after)}) are more than earned so far (${money(c.gross)}).` : 'Advance saved';
   }
   function salDlg(id, m) {
     const e = S.emps[id], r = C.rec(S, id, m), c = C.monthCalc(e, r, m), ex = r.sal;
@@ -870,7 +877,7 @@
   }
 
   let tt;
-  function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = (bad ? 'bad ' : '') + 'show'; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => { t.classList.remove('show'); tt = setTimeout(() => { t.style.display = 'none'; }, 220); }, bad ? 6000 : 2600); }
+  function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = (bad ? 'bad ' : '') + 'show'; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => { t.classList.remove('show'); tt = setTimeout(() => { t.style.display = 'none'; }, 220); }, bad ? 6000 : Math.max(2600, String(m).length * 55)); }
 
   boot();
 })();

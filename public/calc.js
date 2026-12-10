@@ -109,15 +109,11 @@
     return t;
   }
 
-  /* Who still has to be paid, as of `today` (YYYY-MM-DD). */
+  /* Salaries still to be paid, as of `today` (YYYY-MM-DD).
+     Advances are optional (only people who ask take one), so they are never "pending";
+     they are simply recorded and taken off that month's salary. */
   function pending(s, today) {
     const cur = today.slice(0, 7), out = [];
-    for (const e of Object.values(s.emps)) {
-      if (e.active === false) continue;
-      if (e.joined && e.joined.slice(0, 7) > cur) continue;
-      const r = rec(s, e.id, cur);
-      if (!r.adv.length && !r.noAdv && !r.sal) out.push({ t: 'adv', id: e.id, ym: cur, due: advDue(cur) });
-    }
     for (const ym of Object.keys(s.months)) {
       if (ym >= cur) continue;
       for (const [id, r] of Object.entries(s.months[ym])) {

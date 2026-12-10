@@ -17,7 +17,7 @@ The tables are created automatically on the first visit. Every push to the `main
 - **Today**: mark each person's duty in one tap: 8 h, 10 h, 12 h, other hours, Absent, Leave. "Mark everyone not yet marked" for the usual case. Keyboard: ↑ ↓ move, `8` `0` `2` for 8/10/12 h, `A`, `L`, `O` (other), `Del`.
 - **Register**: the whole month as a colour grid, with a tab for each month.
 - **Pay**: hours × hourly rate + bonus − deductions − advances = net salary. Type a month's total hours instead of marking days if you prefer. Record salary when paid. Print the wage register and payslips, export CSV.
-- **Pending**: who hasn't had this month's advance (due the 25th) and every unpaid salary (due the 10th of the next month).
+- **Pending**: every unpaid salary (due the 10th of the next month), plus a record of who took an advance this month. Advances are optional, so they are never shown as due.
 - **People**: colour tiles with search. Tap a person for their ledger: rate history with increments, month-by-month pay, and every advance, bonus, deduction and salary with dates.
 - **Increments** have their own start date. Days before it keep the old rate, so past months never change.
 - **Accounts**: first account = owner. Others sign up and wait for approval. The owner can reset passwords, switch accounts off and close sign-up.
