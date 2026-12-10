@@ -3,10 +3,18 @@
 const { createHandler } = require('../lib/core.js');
 const { createPgStore } = require('../lib/store-pg.js');
 
+/* The Neon integration names the variable DATABASE_URL, or PREFIX_DATABASE_URL if a prefix was chosen when connecting. */
+function findDbUrl() {
+  const env = process.env;
+  for (const k of ['DATABASE_URL', 'POSTGRES_URL', 'NEON_DATABASE_URL']) if (env[k]) return env[k];
+  const k = Object.keys(env).sort().find(n => /(^|_)(DATABASE_URL|POSTGRES_URL)$/.test(n) && /^postgres(ql)?:\/\//.test(env[n] || ''));
+  return k ? env[k] : '';
+}
+
 let handler = null;
 module.exports = async (req, res) => {
   if (!handler) {
-    try { handler = createHandler(createPgStore(process.env.DATABASE_URL || process.env.POSTGRES_URL), { trustProxy: true }); }
+    try { handler = createHandler(createPgStore(findDbUrl()), { trustProxy: true }); }
     catch (e) { res.statusCode = 500; res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify({ error: e.message })); }
   }
   const url = new URL(req.url, 'http://x');
