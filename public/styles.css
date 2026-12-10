@@ -259,3 +259,60 @@ main{padding-bottom:60px}
 .scroll.glass tfoot td{border-top-color:var(--line)}
 @media(max-width:700px){.scroll.glass{padding:4px 12px}}
 @media print{.scroll.glass{box-shadow:none;border:0;padding:0}}
+
+/* ---------- premium layer: light, depth, motion ---------- */
+/* living background: three soft lights drift slowly behind the glass */
+body::before{animation:drift 26s ease-in-out infinite alternate}
+body::after{content:"";position:fixed;z-index:-1;pointer-events:none;width:46vmax;height:46vmax;left:30%;top:30%;border-radius:50%;background:radial-gradient(circle,var(--blobA),transparent 65%);filter:blur(30px);opacity:.55;animation:drift2 34s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(3vmax,-2vmax,0) scale(1.06)}}
+@keyframes drift2{0%{transform:translate3d(-20vmax,-10vmax,0)}50%{transform:translate3d(18vmax,6vmax,0)}100%{transform:translate3d(-6vmax,16vmax,0)}}
+/* glass edge: bright top rim like real glass */
+.card,.ptile,.trow,.tile,.months,.scroll.glass,#dlg,.hero{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),var(--shadow)}
+html[data-theme=dark] .card,html[data-theme=dark] .ptile,html[data-theme=dark] .trow,html[data-theme=dark] .tile,html[data-theme=dark] .months,html[data-theme=dark] .scroll.glass,html[data-theme=dark] #dlg,html[data-theme=dark] .hero{box-shadow:inset 0 1px 0 rgba(255,255,255,.07),var(--shadow)}
+.tile{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+.tile:hover{transform:translateY(-2px)}
+.f5{background:radial-gradient(120% 140% at 100% 0%,rgba(255,46,126,.55),transparent 55%),var(--ink)!important}
+.f5 b{color:var(--bg)}
+/* today hero */
+.hero{display:flex;align-items:center;gap:18px;justify-content:space-between;margin:14px 0 4px;padding:20px 24px;border-radius:26px;position:relative;overflow:hidden;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid var(--gline)}
+.hero::before{content:"";position:absolute;inset:auto -60px -90px auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,var(--pkS),transparent 70%);pointer-events:none}
+.hero .greet{display:block;font-size:14px;font-weight:600;color:var(--pk);letter-spacing:.02em}
+.hero .dayname{margin:2px 0 4px}
+.ring{--p:0;flex:none;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--pk) calc(var(--p)*1%),var(--soft) 0);position:relative;transition:--p .5s}
+.ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--glass2)}
+.ring b{position:relative;font:700 24px "Inter Tight",sans-serif;letter-spacing:-.02em}
+.ring small{font-size:13px;color:var(--mut);font-weight:600}
+@property --p{syntax:"<number>";inherits:false;initial-value:0}
+/* feedback when a duty is marked */
+.trow.just{border-color:var(--pk);animation:glow .9s ease-out}
+.trow.just .val{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(255,46,126,.45),var(--shadow)}100%{box-shadow:0 0 0 14px rgba(255,46,126,0),var(--shadow)}}
+.seg button:not(:disabled):active{transform:scale(.9)}
+/* page and day transitions */
+main.enter{animation:enter .28s cubic-bezier(.2,.8,.2,1)}
+main.slideL{animation:slideL .26s cubic-bezier(.2,.8,.2,1)}
+main.slideR{animation:slideR .26s cubic-bezier(.2,.8,.2,1)}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+@keyframes slideL{from{opacity:.3;transform:translateX(36px)}}
+@keyframes slideR{from{opacity:.3;transform:translateX(-36px)}}
+/* toast slides up */
+#toast{opacity:0;transform:translate(-50%,12px);transition:opacity .2s,transform .22s cubic-bezier(.2,.8,.2,1)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* nav: active tab glows pink underneath */
+nav.tabs a[aria-current]{position:relative}
+nav.tabs a[aria-current]::after{content:"";position:absolute;left:22%;right:22%;bottom:-3px;height:3px;border-radius:3px;background:var(--pk);box-shadow:0 0 12px var(--pk)}
+.ptile:hover{border-color:color-mix(in srgb,var(--pk) 40%,transparent)}
+button.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 82%,var(--bg)),var(--ink))}
+@media(max-width:700px){
+  .hero{padding:16px 18px;border-radius:22px}
+  .ring{width:76px;height:76px}.ring b{font-size:19px}
+  nav.tabs a[aria-current]::after{bottom:3px;left:36%;right:36%}
+  .trow{padding:12px}
+  .trow .seg{width:100%;display:grid;grid-template-columns:repeat(7,1fr)}
+  .trow .seg button{min-width:0;min-height:48px;padding:0}
+}
+@media (prefers-reduced-motion:reduce){body::before,body::after{animation:none!important}}
+@media print{body::after{display:none}}
+.hero~.figs+.prog{display:none}
+@media (pointer:coarse){.kbhint{display:none}}
+@media(max-width:700px){.figs .f5{grid-column:1/-1}}

@@ -201,7 +201,9 @@
     if (h.startsWith('person-')) { view = 'person'; personId = h.slice(7); }
     else view = VIEWS.some(v => v[0] === h) ? h : 'today';
     closeDlg(true);
+    lastMarked = null;
     render();
+    const mn = $('#main'); if (mn) { mn.classList.remove('enter'); void mn.offsetWidth; mn.classList.add('enter'); }
     window.scrollTo(0, 0);
     poll();
   }
@@ -264,6 +266,20 @@
   function tiles(list) { return `<div class="figs">${list.map(([c, l, v]) => `<div class="tile ${c}"><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>`; }
 
   /* ---------- TODAY: fastest daily logging ---------- */
+  let lastMarked = null;
+  const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+  const buzz = () => { try { if (navigator.vibrate && matchMedia('(pointer:coarse)').matches) navigator.vibrate(12); } catch (e) { /* no haptics */ } };
+  /* phones: swipe left/right on Today to change the day */
+  (function swipeDays() {
+    let x0 = null, y0 = 0, t0 = 0;
+    document.addEventListener('touchstart', e => { if (view !== 'today' || e.touches.length !== 1 || e.target.closest('input,.seg,#ov')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+    document.addEventListener('touchend', e => {
+      if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Date.now() - t0 > 600 || Math.abs(dx) < 70 || Math.abs(dy) > 45) return;
+      day = addDays(day, dx < 0 ? 1 : -1); buzz(); render();
+      const m = $('#main'); m.classList.remove('slideL', 'slideR'); void m.offsetWidth; m.classList.add(dx < 0 ? 'slideL' : 'slideR');
+    }, { passive: true });
+  })();
   function vToday() {
     const m = day.slice(0, 7), d = +day.slice(8);
     const list = monthRows(m).filter(e => match(e, todayQ));
@@ -275,17 +291,20 @@
       <input type="date" id="dayPick" value="${day}" aria-label="Date"><button class="icon" data-act="dayNext" aria-label="Next day">›</button>
       ${day !== today() ? '<button class="sm" data-act="dayToday">Back to today</button>' : ''}<span class="sp"></span>
       <input type="search" id="tq" placeholder="Filter this list" value="${esc(todayQ)}" style="max-width:240px" aria-label="Filter people"></div>
-      <div class="dayname">${esc(dayLong(day))}</div>
+      <section class="hero"><div class="htxt"><span class="greet">${esc(greet())}, ${esc(String(ME.name || '').split(' ')[0])}</span>
+        <div class="dayname">${esc(dayLong(day))}</div>
+        <span class="note">${all.length ? (none ? `${none} of ${all.length} still to mark` : 'Everyone is marked for this day') : 'Add staff to start marking'}</span></div>
+        ${all.length ? `<div class="ring" style="--p:${Math.round((all.length - none) / all.length * 100)}" aria-hidden="true"><b>${all.length - none}<small>/${all.length}</small></b></div>` : ''}</section>
       ${tiles([['f1', 'Present', pres], ['f4', 'Absent', abs], ['f2', 'On leave', lv], ['f3', 'Not marked yet', none], ['f5', 'Hours today', hrs(H)]])}
       ${all.length ? `<div class="prog" role="progressbar" aria-label="Marked today" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${all.length - none}"><i style="width:${Math.round((all.length - none) / all.length * 100)}%"></i></div>` : ''}`;
     if (!all.length) return h + `<div class="empty">No people yet. <a href="#people">Add your staff</a> and they will appear here for daily marking.</div>`;
     if (!ro && none) h += `<div class="bar" style="margin-bottom:12px"><span class="note">Mark the ${none} not marked yet as:</span>${[8, 10, 12].map(v => `<button class="sm b${v}" data-act="markAll" data-v="${v}">${v} hr</button>`).join('')}<button class="sm bA" data-act="markAll" data-v="A">Absent</button></div>`;
-    h += `<p class="note" style="margin:0 0 10px">Tap a duty for each person. Keyboard: <span class="kbd">↑</span><span class="kbd">↓</span> move, <span class="kbd">8</span> 8 hr, <span class="kbd">0</span> 10 hr, <span class="kbd">2</span> 12 hr, <span class="kbd">A</span> absent, <span class="kbd">L</span> leave, <span class="kbd">O</span> other, <span class="kbd">Del</span> clear.</p>`;
+    h += `<p class="note kbhint" style="margin:0 0 10px">Tap a duty for each person. Keyboard: <span class="kbd">↑</span><span class="kbd">↓</span> move, <span class="kbd">8</span> 8 hr, <span class="kbd">0</span> 10 hr, <span class="kbd">2</span> 12 hr, <span class="kbd">A</span> absent, <span class="kbd">L</span> leave, <span class="kbd">O</span> other, <span class="kbd">Del</span> clear.</p>`;
     h += list.map(e => {
       const v = C.rec(S, e.id, m).days[d], lock = isLocked(e.id, m);
       const btn = (val, lab, cls) => `<button class="${cls}" data-act="mark" data-id="${esc(e.id)}" data-v="${val}" aria-pressed="${String(v) === String(val)}" ${ro || lock ? 'disabled' : ''}>${lab}</button>`;
       const other = v && !['A', 'L', 8, 10, 12].includes(v);
-      return `<div class="trow" tabindex="0" data-fk="t-${esc(e.id)}" data-row="${esc(e.id)}">${who(e)}
+      return `<div class="trow${e.id === lastMarked ? ' just' : ''}" tabindex="0" data-fk="t-${esc(e.id)}" data-row="${esc(e.id)}">${who(e)}
         <span class="val ${valClass(v)}" aria-label="Marked">${v === 'A' ? 'Absent' : v === 'L' ? 'Leave' : v ? hrs(v) + 'h' : '–'}</span>
         <span class="seg">${btn(8, '8h', 'b8')}${btn(10, '10h', 'b10')}${btn(12, '12h', 'b12')}<button class="bo" data-act="other" data-id="${esc(e.id)}" aria-pressed="${!!other}" ${ro || lock ? 'disabled' : ''}>${other ? hrs(v) + 'h' : 'Other'}</button>${btn('A', 'A', 'bA')}${btn('L', 'L', 'bL')}<button class="ghost" data-act="mark" data-id="${esc(e.id)}" data-v="" aria-label="Clear" ${ro || lock || !v ? 'disabled' : ''}>✕</button></span>
         ${lock ? '<span class="tag lock">Salary paid, month locked</span>' : ''}</div>`;
@@ -296,6 +315,7 @@
     const m = day.slice(0, 7), d = +day.slice(8);
     const cur = C.rec(S, id, m).days[d];
     if (String(cur ?? '') === String(v)) return;
+    lastMarked = id; buzz();
     change({ t: 'day', id, ym: m, d, v: v === '' ? null : v });
   }
 
@@ -826,7 +846,7 @@
   }
 
   let tt;
-  function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = bad ? 'bad' : ''; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => { t.style.display = 'none'; }, bad ? 6000 : 2600); }
+  function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = (bad ? 'bad ' : '') + 'show'; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => { t.classList.remove('show'); tt = setTimeout(() => { t.style.display = 'none'; }, 220); }, bad ? 6000 : 2600); }
 
   boot();
 })();
