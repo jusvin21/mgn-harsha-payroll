@@ -1,0 +1,14 @@
+{
+  "name": "mgn-harsha-payroll",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Duty logging, advances, salaries and staff ledgers for a factory. Runs on Vercel with Postgres.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --test-force-exit"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "pg": "^8.13.0" },
+  "license": "UNLICENSED"
+}
