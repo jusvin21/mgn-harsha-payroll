@@ -145,7 +145,7 @@
     const title = { first: 'Set up payroll', login: 'Sign in', signup: 'Create an account' }[mode];
     const intro = { first: 'Nobody has an account yet. The first account you create here is the owner, who approves everyone else.', login: 'Sign in to log duties and pay staff.', signup: 'After you sign up, the owner has to approve your account before you can see any data.' }[mode];
     $('#app').innerHTML = `<div class="auth"><div class="card">
-      <button class="tmode" id="theme" type="button"></button><div class="logo"><span class="chip"><img src="logo.png" alt="MGN Harsha" width="113" height="44"></span></div>
+      <button class="tmode" id="theme" type="button"></button><div class="logo"><span class="brand big"><img class="lg-l" src="logo.png" alt="MGN Harsha" width="144" height="56"><img class="lg-d" src="logo-dark.png" alt="" width="144" height="56"></span></div>
       <h1>${title}</h1><p class="note">${intro}</p>
       ${msg ? `<p class="${msg.ok ? 'tag ok' : 'err'}" style="padding:8px 10px">${esc(msg.text)}</p>` : ''}
       <form id="af" class="form" style="grid-template-columns:1fr">
@@ -184,7 +184,7 @@
   function shell() {
     $('#app').innerHTML = `<header class="top"><div class="wrap">
       <div class="hrow">
-        <a class="logo" href="#today"><span class="chip"><img src="logo.png" alt="MGN Harsha" width="72" height="28"></span><span class="lt"><b id="coName"></b><small>Payroll</small></span></a>
+        <a class="logo" href="#today" aria-label="MGN Harsha payroll, go to Today"><span class="brand"><img class="lg-l" src="logo.png" alt="MGN Harsha" width="90" height="35"><img class="lg-d" src="logo-dark.png" alt="" width="90" height="35"></span><span class="lt"><b>Payroll</b><small id="coName"></small></span></a>
         <span id="net" class="hide"></span>
         <div class="search">${svg('search')}<input id="q" type="search" placeholder="Search people by name, code, work, phone" aria-label="Search people" autocomplete="off"><div class="results hide" id="qr" role="listbox"></div></div>
         <div class="me"><span class="nm"><b>${esc(ME.name)}</b> <span class="role">· ${esc(ME.role)}</span></span><button id="theme" type="button"></button><button class="sm" id="out">Sign out</button></div>

@@ -341,7 +341,7 @@ button.pri,button.due{position:relative;overflow:hidden}
 button.pri::after,button.due::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%);transform:translateX(-120%);transition:transform .7s cubic-bezier(.16,1,.3,1)}
 button.pri:hover::after,button.due:hover::after{transform:translateX(120%)}
 /* header, tabs, dialogs */
-header.top{animation:drop .6s cubic-bezier(.16,1,.3,1) both}
+/* (no animation on the header: a transform there would pin the phone tab bar to the top) */
 @keyframes drop{from{transform:translateY(-100%);opacity:0}}
 nav.tabs a svg{transition:transform .3s cubic-bezier(.2,1.6,.4,1)}
 nav.tabs a:hover svg{transform:translateY(-2px) rotate(-6deg)}
@@ -387,3 +387,18 @@ main.enter .hero{animation:rise .45s cubic-bezier(.16,1,.3,1) both!important}
 @media (hover:none){:is(.ptile,.tile,.hero,.card,.trow)::after{display:none}.ptile:hover,.tile:hover{transform:none}}
 /* long lists: the browser skips laying out rows that are off screen */
 .trow{content-visibility:auto;contain-intrinsic-size:auto 72px}
+
+/* ---------- logo: part of the header, not a sticker ---------- */
+.brand{display:inline-flex;align-items:center}
+.brand img{display:block;height:36px;width:auto}
+.brand.big img{height:58px}
+.lg-d{display:none!important}
+html[data-theme=dark] .lg-l{display:none!important}
+html[data-theme=dark] .lg-d{display:block!important}
+.logo{gap:14px}
+.logo .lt{padding-left:14px;border-left:1.5px solid var(--line);align-self:stretch;justify-content:center}
+.logo .lt b{font:700 18px "Inter Tight",sans-serif;letter-spacing:-.01em}
+.logo .lt small{text-transform:none;letter-spacing:0;font-size:12px}
+.logo:hover .brand{transform:none}
+.auth .logo{margin-bottom:4px}
+@media(max-width:700px){.brand img{height:30px}.logo .lt{padding-left:10px}.logo{gap:10px}}
